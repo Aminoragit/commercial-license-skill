@@ -4,7 +4,7 @@ description: Use when the user asks to audit dependency licenses, check commerci
 license: Apache-2.0
 metadata:
   author: commercial-license-skill contributors
-  version: "1.0.0-rc.2"
+  version: "1.0.0"
   requirements: An agent that can read Markdown and user-supplied artifacts. Browsing is needed for fresh upstream verification; local scanning is optional and requires a separately available CLI and Node.js 18.17+. No API keys required.
 ---
 
@@ -27,7 +27,7 @@ Extract accepted/excluded licenses, commercial-use needs, acceptable source-shar
 
 ## Collect evidence before judging
 
-For local scans, use the separately checked-out CLI (`node /path/to/this-repository/bin/commercial-license-skill.mjs`) or a trusted installed `commercial-license-skill` binary after checking `--help`. Run `scan <project> --format json --no-snippets`; add `--allowed-licenses MIT,Apache-2.0` for explicit conditions and `--include-dev` when build/dev dependencies are in scope. Reports contain excluded records and coverage limits. For CI on version 1.0.0-rc.2 or later, use `--fail-on review --fail-on-coverage` to fail on license findings or detected gaps. If the CLI is absent, continue supplied-artifact review rather than installing software automatically. Do not fetch or execute arbitrary packages to resolve their licenses.
+For local scans, use the separately checked-out CLI (`node /path/to/this-repository/bin/commercial-license-skill.mjs`) or a trusted installed `commercial-license-skill` binary after checking `--help`. Run `scan <project> --format json --no-snippets`; add `--allowed-licenses MIT,Apache-2.0` for explicit conditions and `--include-dev` when build/dev dependencies are in scope. Reports contain excluded records and coverage limits. For CI, use `--fail-on review --fail-on-coverage` to fail on license findings or detected gaps. If the CLI is absent, continue supplied-artifact review rather than installing software automatically. Do not fetch or execute arbitrary packages to resolve their licenses.
 
 If the user supplies a CycloneDX JSON SBOM inside the project, the CLI can include it with `--sbom <file>` if supported by `scan --help`. Use a build-matched SBOM for ecosystems whose locks the CLI cannot resolve. Record its generator and build identity when available, and cross-check release artifacts and omissions separately.
 

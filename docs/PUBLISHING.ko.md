@@ -32,21 +32,18 @@ node ./bin/commercial-license-skill.mjs scan ./test/fixtures/node-risk --format 
 
 패키지의 버전·스킬 메타데이터·플러그인 메타데이터를 함께 맞추고, tarball 안에 실행 파일·src·스킬 참조 문서·README 이미지가 포함되는지 확인합니다. 테스트 fixture와 로컬 검증 산출물은 배포하지 않습니다. 자세한 검증 범위는 [검토 기록](REVIEW.md)을 참고하세요.
 
-## 4. 태그 기준 출시 후보 배포
+## 4. 태그 기준 정식 배포
 
-Windows·Linux의 Node.js LTS 검증을 통과한 커밋에 버전과 일치하는 태그를 만들고 원격에 올립니다. 태그를 기준으로 분리한 깨끗한 체크아웃에서 검증한 tarball을 `next` 태그로 게시합니다. 예시는 `1.0.0-rc.2` 기준입니다.
+정식 배포에는 npm 신뢰 게시자를 사용합니다. npm의 GitHub Actions 설정에는 소유자 `Aminoragit`, 저장소 `commercial-license-skill`, 워크플로 파일 `publish.yml`, 환경 `npm-release`를 지정하고 직접 게시 권한을 부여합니다. [npm 신뢰 게시자 설정](https://docs.npmjs.com/trusted-publishers/).
+
+검증을 통과한 커밋에 `package.json` 버전과 일치하는 정식 태그를 만들고 원격에 올립니다. GitHub Actions는 Windows와 Linux에서 배포본을 검사하고 Linux에서 검증한 tarball을 provenance와 함께 npm `latest`에 게시합니다.
 
 ```bash
-git tag -a v1.0.0-rc.2 -m "commercial-license-skill 1.0.0-rc.2"
-git push origin refs/tags/v1.0.0-rc.2
-# Run from a clean checkout of the tag.
-npm ci --ignore-scripts
-npm run release:check
-npm pack --ignore-scripts
-npm publish ./commercial-license-skill-1.0.0-rc.2.tgz --access public --tag next --provenance=false
+git tag -a v1.0.0 -m "commercial-license-skill 1.0.0"
+git push origin refs/tags/v1.0.0
 ```
 
-위 명령은 로컬 담당자의 직접 게시용입니다. 공개 레지스트리에서 설치한 뒤 CLI 버전, 라이선스 판정 및 종료 코드, 스킬 설치 경로를 확인합니다. 공개 `dist.integrity`와 업로드한 tarball의 SHA-512가 일치하는지도 검증합니다.
+공개 레지스트리에서 Windows와 Linux에 각각 새로 설치해 CLI 버전, 라이선스 판정 및 종료 코드, 스킬 설치 경로를 확인합니다. 공개 `dist.integrity`를 워크플로의 SHA-512와 대조하고 npm provenance가 같은 Git 태그와 커밋을 가리키는지 확인합니다.
 
 ## 5. GitHub 릴리스 권장 항목
 

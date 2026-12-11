@@ -1,6 +1,6 @@
 # Quality scorecard
 
-Assessment date: 2026-12-11. Scope: the identified review scenarios and regression checks for `1.0.0-rc.2`.
+Assessment date: 2026-12-11. Scope: the scenarios verified in `1.0.0-rc.2` and carried into `1.0.0`.
 
 | Criterion | Previous | Current | Evidence |
 | --- | ---: | ---: | --- |

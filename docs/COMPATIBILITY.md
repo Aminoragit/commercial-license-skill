@@ -1,6 +1,6 @@
 # 1.x compatibility contract
 
-Use `1.0.0-rc.2` or later for this contract. The release matrix covers Windows and Linux on Node.js LTS 22, 24 and 26. The package engine minimum remains Node.js 18.17 for existing environments. Older Node lines fall outside the release matrix. [Node.js release schedule](https://nodejs.org/en/about/previous-releases).
+The 1.x compatibility contract starts with stable version `1.0.0`. The release matrix covers Windows and Linux on Node.js LTS 22, 24 and 26. The package engine minimum remains Node.js 18.17 for existing environments. Older Node lines fall outside the release matrix. [Node.js release schedule](https://nodejs.org/en/about/previous-releases).
 
 ## CLI
 

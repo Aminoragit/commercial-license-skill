@@ -1,6 +1,6 @@
 # CLI reference
 
-This reference describes `commercial-license-skill@1.0.0-rc.2`. For a direct checkout invocation, run `npm ci --ignore-scripts` before using `node /path/to/checkout/bin/commercial-license-skill.mjs`. Check `--version` and `--help` before relying on options in older releases. [CLI, MCP and report compatibility](COMPATIBILITY.md).
+This reference describes `commercial-license-skill@1.0.0`. For a direct checkout invocation, run `npm ci --ignore-scripts` before using `node /path/to/checkout/bin/commercial-license-skill.mjs`. Check `--version` and `--help` before relying on options in older releases. [CLI, MCP and report compatibility](COMPATIBILITY.md).
 
 ## Commands
 

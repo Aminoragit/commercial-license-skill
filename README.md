@@ -35,17 +35,17 @@ A portable skill, CLI and MCP server for reviewing dependencies and assets again
 
 ## Install
 
-Install version 0.4.0 from npm.
+Install version 1.0.0 from npm.
 
 ```bash
-npm install -g commercial-license-skill@0.4.0
+npm install -g commercial-license-skill@1.0.0
 
 cd /path/to/your-project
 commercial-license-skill install --project --frameworks codex,claude-code,antigravity,gemini-cli --yes
 commercial-license-skill scan . --allowed-licenses MIT,Apache-2.0 --no-snippets
 ```
 
-For prerelease testing, install `commercial-license-skill@1.0.0-rc.2`. [1.x CLI, MCP and report compatibility](docs/COMPATIBILITY.md).
+[1.x CLI, MCP and report compatibility](docs/COMPATIBILITY.md).
 
 For an interactive platform picker, run `commercial-license-skill install --project`:
 

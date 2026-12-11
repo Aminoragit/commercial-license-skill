@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const checkout = fileURLToPath(new URL('../', import.meta.url));
 const npmCli = process.env.npm_execpath;
 if (!npmCli) throw new Error('Run this check with npm run release:check');
+const [outputDirectory] = process.argv.slice(2);
 
 function npm(cwd, ...args) {
   return execFileSync(process.execPath, [npmCli, ...args], { cwd, encoding: 'utf8', timeout: 90_000, maxBuffer: 4 * 1024 * 1024 });
@@ -77,6 +78,10 @@ try {
     : [path.join(consumer, 'node_modules', '.bin', 'commercial-license-skill'), ...scanArgs];
   const report = JSON.parse(execFileSync(command, args, { cwd: consumer, encoding: 'utf8', timeout: 30_000 }));
   assert.equal(report.summary.allow, components.length + 1);
+  if (outputDirectory) {
+    fs.mkdirSync(outputDirectory, { recursive: true });
+    fs.copyFileSync(archive, path.join(outputDirectory, pack.filename), fs.constants.COPYFILE_EXCL);
+  }
   console.log(JSON.stringify({ archive: pack.filename, integrity, archiveFiles: pack.files.length, bundledDependencyFiles: bundled.length, components, assessment: report.summary }, null, 2));
 } finally {
   const resolved = fs.realpathSync(scratch);

@@ -1,0 +1,62 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - '!v*-*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+
+jobs:
+  verify-windows:
+    if: github.repository == 'Aminoragit/commercial-license-skill'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: npm run release:check
+
+  publish:
+    needs: verify-windows
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Verify stable release tag
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+
+          const { name, version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          assert.equal(name, 'commercial-license-skill');
+          assert.match(version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+          assert.equal(process.env.GITHUB_REF, `refs/tags/v${version}`);
+          NODE
+      - run: npm run docs:check
+      - name: Pack and verify the release tarball
+        run: npm run release:check -- "$RUNNER_TEMP/npm-release"
+      - name: Publish the verified tarball with provenance
+        run: |
+          package="${GITHUB_REF_NAME#v}"
+          npm publish "$RUNNER_TEMP/npm-release/commercial-license-skill-$package.tgz" --tag latest --access public --provenance --ignore-scripts

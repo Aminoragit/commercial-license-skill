@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- Promote the CLI, MCP tools, report contract, and skill validated in `1.0.0-rc.2` to the stable release.
+- Publish stable tags through GitHub Actions and npm trusted publishing, with provenance for the verified tarball.
+
 ## 1.0.0-rc.2
 
 - Normalize the CLI entry point to a POSIX-compatible shebang and check the installed npm executable on Windows and Linux before publication.
