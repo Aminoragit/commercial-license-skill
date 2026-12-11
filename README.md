@@ -45,7 +45,7 @@ commercial-license-skill install --project --frameworks codex,claude-code,antigr
 commercial-license-skill scan . --allowed-licenses MIT,Apache-2.0 --no-snippets
 ```
 
-For prerelease testing, install `commercial-license-skill@1.0.0-rc.1`. [1.x CLI, MCP and report compatibility](docs/COMPATIBILITY.md).
+For prerelease testing, install `commercial-license-skill@1.0.0-rc.2`. [1.x CLI, MCP and report compatibility](docs/COMPATIBILITY.md).
 
 For an interactive platform picker, run `commercial-license-skill install --project`:
 

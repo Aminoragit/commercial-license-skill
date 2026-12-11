@@ -34,16 +34,16 @@ node ./bin/commercial-license-skill.mjs scan ./test/fixtures/node-risk --format 
 
 ## 4. 태그 기준 출시 후보 배포
 
-Windows·Linux의 Node.js LTS 검증을 통과한 커밋에 버전과 일치하는 태그를 만들고 원격에 올립니다. 태그를 기준으로 분리한 깨끗한 체크아웃에서 검증한 tarball을 `next` 태그로 게시합니다. 예시는 `1.0.0-rc.1` 기준입니다.
+Windows·Linux의 Node.js LTS 검증을 통과한 커밋에 버전과 일치하는 태그를 만들고 원격에 올립니다. 태그를 기준으로 분리한 깨끗한 체크아웃에서 검증한 tarball을 `next` 태그로 게시합니다. 예시는 `1.0.0-rc.2` 기준입니다.
 
 ```bash
-git tag -a v1.0.0-rc.1 -m "commercial-license-skill 1.0.0-rc.1"
-git push origin refs/tags/v1.0.0-rc.1
+git tag -a v1.0.0-rc.2 -m "commercial-license-skill 1.0.0-rc.2"
+git push origin refs/tags/v1.0.0-rc.2
 # Run from a clean checkout of the tag.
 npm ci --ignore-scripts
 npm run release:check
 npm pack --ignore-scripts
-npm publish ./commercial-license-skill-1.0.0-rc.1.tgz --access public --tag next --provenance=false
+npm publish ./commercial-license-skill-1.0.0-rc.2.tgz --access public --tag next --provenance=false
 ```
 
 위 명령은 로컬 담당자의 직접 게시용입니다. 공개 레지스트리에서 설치한 뒤 CLI 버전, 라이선스 판정 및 종료 코드, 스킬 설치 경로를 확인합니다. 공개 `dist.integrity`와 업로드한 tarball의 SHA-512가 일치하는지도 검증합니다.

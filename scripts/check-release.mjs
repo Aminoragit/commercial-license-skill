@@ -71,8 +71,11 @@ try {
   }
 
   assert.deepEqual(installedRuntime.sort(), checkoutRuntime.sort(), 'The production install differs from the checkout lock');
-  const binary = path.join(consumer, releasePath, manifest.bin[expected.name]);
-  const report = JSON.parse(execFileSync(process.execPath, [binary, 'scan', '.', '--format', 'json', '--fail-on', 'review', '--fail-on-coverage', '--no-snippets'], { cwd: consumer, encoding: 'utf8', timeout: 30_000 }));
+  const scanArgs = ['scan', '.', '--format', 'json', '--fail-on', 'review', '--fail-on-coverage', '--no-snippets'];
+  const [command, ...args] = process.platform === 'win32'
+    ? ['cmd.exe', '/d', '/c', ['node_modules\\.bin\\commercial-license-skill.cmd', ...scanArgs].join(' ')]
+    : [path.join(consumer, 'node_modules', '.bin', 'commercial-license-skill'), ...scanArgs];
+  const report = JSON.parse(execFileSync(command, args, { cwd: consumer, encoding: 'utf8', timeout: 30_000 }));
   assert.equal(report.summary.allow, components.length + 1);
   console.log(JSON.stringify({ archive: pack.filename, integrity, archiveFiles: pack.files.length, bundledDependencyFiles: bundled.length, components, assessment: report.summary }, null, 2));
 } finally {

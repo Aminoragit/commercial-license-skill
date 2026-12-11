@@ -45,7 +45,7 @@ commercial-license-skill install --project --frameworks codex,claude-code,antigr
 commercial-license-skill scan . --allowed-licenses MIT,Apache-2.0 --no-snippets
 ```
 
-출시 후보를 검증하려면 `commercial-license-skill@1.0.0-rc.1`을 설치하세요. [1.x CLI·MCP·보고서 호환성](docs/COMPATIBILITY.md).
+출시 후보를 검증하려면 `commercial-license-skill@1.0.0-rc.2`를 설치하세요. [1.x CLI·MCP·보고서 호환성](docs/COMPATIBILITY.md).
 
 대화형 플랫폼 선택은 `commercial-license-skill install --project`로 시작합니다.
 

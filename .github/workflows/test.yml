@@ -26,5 +26,5 @@ jobs:
           test/inventory.test.mjs test/cli.test.mjs test/mcp.test.mjs test/recommend.test.mjs test/install.test.mjs
       - run: node ./bin/commercial-license-skill.mjs scan ./test/fixtures/node-safe --format json --no-snippets --fail-on review --fail-on-coverage --output reports/licenses.json
       - run: npm run docs:check
-      - if: matrix.os == 'ubuntu-latest' && matrix.node-version == '24.x'
+      - if: matrix.node-version == '24.x'
         run: npm run release:check

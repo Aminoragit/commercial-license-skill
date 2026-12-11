@@ -1,6 +1,6 @@
 # CLI reference
 
-This reference describes `commercial-license-skill@1.0.0-rc.1`. For a direct checkout invocation, run `npm ci --ignore-scripts` before using `node /path/to/checkout/bin/commercial-license-skill.mjs`. Check `--version` and `--help` before relying on options in older releases. [CLI, MCP and report compatibility](COMPATIBILITY.md).
+This reference describes `commercial-license-skill@1.0.0-rc.2`. For a direct checkout invocation, run `npm ci --ignore-scripts` before using `node /path/to/checkout/bin/commercial-license-skill.mjs`. Check `--version` and `--help` before relying on options in older releases. [CLI, MCP and report compatibility](COMPATIBILITY.md).
 
 ## Commands
 
@@ -95,7 +95,7 @@ SARIF records scan coverage warnings under `runs[].invocations[].toolExecutionNo
 
 ## Verify the npm release candidate
 
-From the repository root, run `npm run release:check`. It packs the checkout, verifies the tarball digest, installs that tarball with production dependencies and lifecycle scripts disabled, and runs the packaged CLI. The report includes embedded dependency file counts, resolved versions, and SHA-256 hashes of installed LICENSE/NOTICE files. It checks the production dependency tree against the checkout lockfile. The command publishes nothing to npm.
+From the repository root, run `npm run release:check`. It packs the checkout, verifies the tarball digest, installs that tarball with production dependencies and lifecycle scripts disabled, and runs the CLI through the npm-installed command. The report includes embedded dependency file counts, resolved versions, and SHA-256 hashes of installed LICENSE/NOTICE files. It checks the production dependency tree against the checkout lockfile. The command publishes nothing to npm.
 
 ## Candidate discovery
 

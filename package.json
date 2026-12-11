@@ -1,6 +1,6 @@
 {
   "name": "commercial-license-skill",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "Portable evidence-first license review skill, policy-aware dependency scanner and alternative discovery for AI coding assistants.",
   "type": "module",
   "bin": {

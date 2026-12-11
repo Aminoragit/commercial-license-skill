@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.2
+
+- Normalize the CLI entry point to a POSIX-compatible shebang and check the installed npm executable on Windows and Linux before publication.
+
 ## 1.0.0-rc.1
 
 - Keep same-version npm artifacts separate when the lock's recorded source or integrity differs from the installed evidence.
