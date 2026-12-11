@@ -1,6 +1,6 @@
 # MCP 연결
 
-로컬 체크아웃의 0.4.0 stdio 서버는 현재 작업 디렉터리와 `--allow-root`로 명시한 경로를 검사할 수 있습니다. 아직 게시하지 않은 기능을 사용하려면 기존 npm 배포본 대신 로컬 실행 파일의 절대 경로를 지정하세요.
+stdio 서버는 현재 작업 디렉터리와 `--allow-root`로 지정한 경로를 검사합니다. 아래 로컬 체크아웃 예시처럼 실행 파일의 절대 경로를 쓰거나, npm에서 설치한 `commercial-license-skill` 실행 파일을 지정하세요. [1.x MCP 호환성 계약](COMPATIBILITY.md#mcp-over-stdio).
 
 ```json
 {

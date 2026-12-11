@@ -12,12 +12,12 @@ Report vulnerabilities through the repository's private security advisory mechan
 
 ## npm execution hygiene
 
-This package intentionally declares no runtime dependencies and no npm lifecycle scripts. For reproducible automation, pin the package version instead of relying on a moving tag:
+The scanner uses pinned YAML, TOML and Yarn Classic parsers. It reads lockfiles as data and runs no project package-manager commands or lifecycle scripts. For a reproducible checkout, run `npm ci --ignore-scripts` before invoking the CLI:
 
 ```bash
 node ./bin/commercial-license-skill.mjs install --project --frameworks codex --dry-run
 ```
 
-Version 0.4.0 is currently an unreleased checkout. When installing from npm, verify that the selected published version supports the needed options, pin that version and review the package tarball/checksum before organization-wide rollout.
+When installing from npm, verify that the selected version supports the needed options, pin that version and review the package tarball and integrity value before organization-wide rollout.
 
 

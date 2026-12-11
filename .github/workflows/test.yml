@@ -9,15 +9,20 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        node-version: [18.x, 20.x, 22.x]
+        os: [ubuntu-latest, windows-latest]
+        node-version: [22.x, 24.x, 26.x]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-      - run: npm test
+      - run: npm ci --ignore-scripts
+      - run: >-
+          node --test --test-name-pattern "same-version npm|strict coverage|MCP real stdio|online discovery|shared Codex"
+          test/inventory.test.mjs test/cli.test.mjs test/mcp.test.mjs test/recommend.test.mjs test/install.test.mjs
+      - run: node ./bin/commercial-license-skill.mjs scan . --format json --no-snippets --fail-on review --fail-on-coverage --output reports/licenses.json
       - run: npm run docs:check
       - run: npm pack --dry-run

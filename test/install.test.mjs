@@ -60,3 +60,26 @@ test('copy failure restores a successfully backed-up skill', async t => {
   assert.equal(fs.readFileSync(path.join(destination, 'personal.txt'), 'utf8'), 'restore me');
 });
 
+test('installs Grok Build and Deep Code project skills in their documented locations', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'license-host caf\u00e9-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const result = await installSkill({ cwd: root, project: true, frameworks: 'grok-build,deep-code,codex' });
+  const installed = result.results.filter(item => item.status === 'installed');
+  assert.equal(installed.length, 3);
+
+  for (const host of ['.grok', '.agents', '.deepcode']) {
+    assert.ok(fs.existsSync(path.join(root, host, 'skills', 'commercial-license-skill', 'SKILL.md')));
+  }
+
+  fs.writeFileSync(path.join(root, '.claude'), 'A regular file is not an installation directory.');
+  await assert.rejects(installSkill({ cwd: root, project: true, frameworks: 'gemini-cli,claude-code' }), /Expected a directory/);
+  assert.equal(fs.existsSync(path.join(root, '.gemini')), false);
+  const planned = await installSkill({ cwd: root, project: true, all: true, dryRun: true });
+  assert.ok(planned.results.some(item => item.framework === 'claude-code' && item.status === 'skipped'));
+  assert.ok(planned.results.some(item => item.framework === 'gemini-cli' && item.status === 'planned'));
+  const hermes = uninstallSkill({ cwd: root, project: true, frameworks: 'hermes', dryRun: true });
+  assert.match(hermes.results[0].reason, /does not expose a project skill directory/);
+  const removed = uninstallSkill({ cwd: root, project: true });
+  assert.ok(removed.results.some(item => item.framework === 'claude-code' && item.status === 'skipped'));
+  assert.equal(fs.existsSync(path.join(root, '.deepcode', 'skills', 'commercial-license-skill')), false);
+});

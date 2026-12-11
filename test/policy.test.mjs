@@ -7,7 +7,10 @@ test('SPDX grouping and operator precedence preserve cumulative obligations', ()
     assert.equal(classifyLicense(expression).level, 'high', expression);
   }
   assert.equal(classifyLicense('MIT OR Apache-2.0 AND GPL-3.0-only').level, 'allow');
-  assert.equal(classifyLicense('MIT AND Apache-2.0').level, 'allow');
+  const cumulative = classifyLicense('MIT AND Apache-2.0');
+  assert.equal(cumulative.level, 'allow');
+  assert.match(cumulative.reason, /copyright and permission notices/);
+  assert.match(cumulative.reason, /NOTICE/);
 });
 
 test('exceptions, malformed expressions and legacy arrays never silently allow', () => {
@@ -27,4 +30,20 @@ test('requested license conditions evaluate entire branches and selected grants'
   assert.equal(selected.selectedLicense, 'GPL-3.0-ONLY');
   assert.equal(selected.level, 'high');
   assert.throws(() => classifyLicense('MIT', { allowedLicenses: [] }));
+});
+
+test('custom SPDX references preserve case and require review as a complete grant', () => {
+  const custom = classifyLicense('LicenseRef-Internal', { allowedLicenses: ['LicenseRef-Internal'] });
+  assert.equal(custom.level, 'review');
+  assert.equal(custom.policyMatch, null);
+  assert.equal(custom.selectedLicense, 'LicenseRef-Internal');
+  const addition = 'DocumentRef-Terms:AdditionRef-Linking';
+  const exception = classifyLicense(`GPL-3.0-only WITH ${addition}`, { allowedLicenses: ['GPL-3.0-only'] });
+  assert.equal(exception.level, 'high');
+  assert.equal(exception.policyMatch, null);
+  assert.equal(exception.selectedLicense, `GPL-3.0-ONLY WITH ${addition}`);
+  const independent = classifyLicense(`MIT OR (DocumentRef-Terms:LicenseRef-Internal WITH ${addition})`, { allowedLicenses: ['MIT'] });
+  assert.equal(independent.level, 'allow');
+  assert.equal(independent.selectedLicense, 'MIT');
+  assert.match(classifyLicense('MIT WITH LicenseRef-NotAnAddition').reason, /Unparsed license declaration/);
 });

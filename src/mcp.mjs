@@ -3,8 +3,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { validateAllowedLicenses } from './license-policy.mjs';
 import { scanProject, CLI_VERSION } from './scan.mjs';
-import { recommendationsFor } from './catalog.mjs';
-import { searchNpmCandidates } from './registry.mjs';
+import { recommendAlternatives } from './registry.mjs';
+import { isWithinDirectory } from './utils.mjs';
 
 const CLI_VERSION_FALLBACK = CLI_VERSION;
 const SERVER_INFO = { name: 'commercial-license-skill', version: CLI_VERSION_FALLBACK };
@@ -18,10 +18,8 @@ for (let i = 0; i < process.argv.length; i++) {
 
 function isPathAllowed(targetPath) {
   const resolvedTarget = fs.realpathSync(path.resolve(targetPath));
-  return ALLOW_ROOTS.some(allowedRoot => {
-    const relative = path.relative(fs.realpathSync(allowedRoot), resolvedTarget);
-    return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
-  });
+
+  return ALLOW_ROOTS.some(allowedRoot => isWithinDirectory(fs.realpathSync(allowedRoot), resolvedTarget));
 }
 
 const TOOLS = [
@@ -32,6 +30,8 @@ const TOOLS = [
       type: 'object',
       properties: {
         path: { type: 'string', description: 'Local project directory. Defaults to current working directory.' },
+        sbom: { type: 'string', description: 'Optional CycloneDX JSON inventory within the project directory.' },
+        exceptionEvidence: { type: 'string', description: 'Optional exception evidence manifest within the project directory.' },
         includeDev: { type: 'boolean', description: 'Include development-only dependencies.' },
         noSnippets: { type: 'boolean', description: 'Redact source snippets from the report.' },
         allowedLicenses: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'Explicit accepted license identifiers.' }
@@ -49,7 +49,7 @@ const TOOLS = [
         packageName: { type: 'string' },
         query: { type: 'string', description: 'Capability keywords for npm discovery.' },
         allowedLicenses: { type: 'array', minItems: 1, items: { type: 'string' } },
-        online: { type: 'boolean', description: 'When true, query the public npm registry for discovery candidates.' },
+        online: { type: 'boolean', description: 'Discover replacements on npm and enrich candidates with public registry and GitHub metadata.' },
         size: { type: 'integer', minimum: 1, maximum: 30 }
       },
       additionalProperties: false
@@ -65,8 +65,8 @@ function validateArguments(tool, args) {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return 'Tool arguments must be an object';
   for (const key of tool.inputSchema.required ?? []) if (args[key] === undefined) return `Missing required argument: ${key}`;
   for (const [key, value] of Object.entries(args)) {
+    if (!Object.hasOwn(tool.inputSchema.properties, key)) return `Unknown argument: ${key}`;
     const spec = tool.inputSchema.properties[key];
-    if (!spec) return `Unknown argument: ${key}`;
     if (spec.type === 'integer') {
       if (!Number.isInteger(value) || value < spec.minimum || value > spec.maximum) return `Invalid integer: ${key}`;
     } else if (spec.type === 'array') {
@@ -97,17 +97,18 @@ export async function handleMcpRequest(message) {
       if (!isPathAllowed(targetPath)) {
         return { jsonrpc: '2.0', id, error: { code: -32602, message: `Access denied. Target path '${targetPath}' is outside allowed roots.` } };
       }
-      return { jsonrpc: '2.0', id, result: result(scanProject(targetPath, { includeDev: args.includeDev, noSnippets: args.noSnippets, allowedLicenses: args.allowedLicenses })) };
+
+      try {
+        const report = scanProject(targetPath, { sbom: args.sbom, exceptionEvidence: args.exceptionEvidence, includeDev: args.includeDev, noSnippets: args.noSnippets, allowedLicenses: args.allowedLicenses });
+
+        return { jsonrpc: '2.0', id, result: result(report) };
+      } catch (error) {
+        return { jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: error.message }] } };
+      }
     }
     if (name === 'recommend_permissive_alternatives') {
-      const curated = recommendationsFor(args.packageName, { allowedLicenses: args.allowedLicenses });
-      let discovered = [];
-      let onlineError = null;
-      if (args.online) {
-        try { discovered = await searchNpmCandidates(args.query ?? args.packageName, { size: args.size ?? 12, allowedLicenses: args.allowedLicenses, excludeName: args.packageName }); }
-        catch (error) { onlineError = error?.message ?? String(error); }
-      }
-      return { jsonrpc: '2.0', id, result: result({ packageName: args.packageName, curated, discovered, onlineError }) };
+      const alternatives = await recommendAlternatives(args.packageName, args);
+      return { jsonrpc: '2.0', id, result: result({ packageName: args.packageName, ...alternatives }) };
     }
     return { jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool: ${name}` } };
   }

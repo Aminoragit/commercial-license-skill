@@ -7,7 +7,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-9fe5ce?style=flat-square" alt="Apache-2.0"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/Node.js-%E2%89%A518.17-9fe5ce?style=flat-square" alt="Node.js 18.17+"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/0.4.0-unreleased-f2c078?style=flat-square" alt="0.4.0 unreleased"></a>
+  <a href="https://www.npmjs.com/package/commercial-license-skill"><img src="https://img.shields.io/npm/v/commercial-license-skill?style=flat-square" alt="npm version"></a>
 </p>
 
 <p align="center">
@@ -35,17 +35,17 @@ A portable skill, CLI and MCP server for reviewing dependencies and assets again
 
 ## Install
 
-Use the checkout for the unreleased 0.4.0 features:
+Install version 0.4.0 from npm.
 
 ```bash
-git clone https://github.com/Aminoragit/commercial-license-skill.git
-cd commercial-license-skill
-npm install -g .
+npm install -g commercial-license-skill@0.4.0
 
 cd /path/to/your-project
 commercial-license-skill install --project --frameworks codex,claude-code,antigravity,gemini-cli --yes
 commercial-license-skill scan . --allowed-licenses MIT,Apache-2.0 --no-snippets
 ```
+
+For prerelease testing, install `commercial-license-skill@1.0.0-rc.1`. [1.x CLI, MCP and report compatibility](docs/COMPATIBILITY.md).
 
 For an interactive platform picker, run `commercial-license-skill install --project`:
 
@@ -93,7 +93,7 @@ Catalog and npm search results are discovery leads. Verify the selected version,
 
 | Local CLI | Agent follow-up |
 |---|---|
-| npm manifests/v2–v3 locks, local Python metadata, Cargo/Go inventory, vendored license files and executable signals | Exact upstream grants, fonts/icons/images, models/weights/datasets, unsupported locks, built artifacts and replacement compatibility |
+| npm, pnpm, Yarn and uv lockfiles, local Python metadata, Cargo/Go inventory, vendored license files and executable signals | Exact upstream grants, fonts/icons/images, models/weights/datasets, unsupported locks, built artifacts and replacement compatibility |
 
 > GPL/AGPL can permit commercial use. Source-sharing obligations depend on the actual grant and use. Scans have partial coverage; an `allow` result is not legal clearance.
 

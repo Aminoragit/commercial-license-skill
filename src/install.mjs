@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
-import { commandExists, copyDir, exists, homePath, removeDir, SKILL_NAME, splitComma } from './utils.mjs';
+import { commandExists, copyDir, exists, homePath, isWithinDirectory, removeDir, SKILL_NAME, splitComma } from './utils.mjs';
 import { fileURLToPath } from 'node:url';
 
 const c = {
@@ -30,6 +30,14 @@ const ADAPTERS = {
   antigravity: {
     title: 'Google Antigravity (agy CLI)', command: 'agy', clues: ['.agents', '.gemini/antigravity-cli'], emoji: '🚀',
     destinations: { project: ['.agents/skills'], global: [homePath('.gemini', 'antigravity-cli', 'skills')] }
+  },
+  'grok-build': {
+    title: 'Grok Build', command: 'grok', clues: ['.grok'], emoji: '●',
+    destinations: { project: ['.grok/skills', '.agents/skills'], global: [homePath('.agents', 'skills')] }
+  },
+  'deep-code': {
+    title: 'Deep Code (DeepSeek)', command: 'deepcode', clues: ['.deepcode'], emoji: '◈',
+    destinations: { project: ['.deepcode/skills'], global: [homePath('.deepcode', 'skills')] }
   },
   openclaw: {
     title: 'OpenClaw', command: 'openclaw', clues: ['.openclaw'], emoji: '🛡️',
@@ -137,6 +145,55 @@ function destinationPaths(frameworkId, scope, cwd) {
   return paths.map((base) => path.isAbsolute(base) ? path.join(base, SKILL_NAME) : path.join(cwd, base, SKILL_NAME));
 }
 
+function checkedDestination(root, destination) {
+  if (!isWithinDirectory(root, destination)) throw new Error('Skill destination must be within its installation root');
+  const canonicalRoot = fs.realpathSync(root);
+  let current = canonicalRoot;
+  const parts = path.relative(root, destination).split(path.sep);
+
+  for (const [index, part] of parts.entries()) {
+    current = path.join(current, part);
+    const entry = fs.lstatSync(current, { throwIfNoEntry: false });
+
+    if (entry?.isSymbolicLink() && index < parts.length - 1) {
+      current = fs.realpathSync(current);
+
+      if (!isWithinDirectory(canonicalRoot, current) || !fs.statSync(current).isDirectory()) throw new Error(`Linked skill directory is outside its installation root or is not a directory: ${part}`);
+      continue;
+    }
+
+    if (entry && !entry.isDirectory()) throw new Error(`Expected a directory at skill destination: ${part}`);
+  }
+
+  return fs.existsSync(current) ? fs.realpathSync(current) : current;
+}
+
+function planDestinations(frameworkIds, scopes, cwd, skipInvalid = false) {
+  const plans = [];
+
+  for (const framework of new Set(frameworkIds)) {
+    if (!Object.hasOwn(ADAPTERS, framework)) throw new Error(`Unsupported framework: ${framework}`);
+
+    for (const scope of scopes) {
+      const targets = destinationPaths(framework, scope, cwd);
+
+      if (!targets.length) plans.push({ framework, scope, reason: `${ADAPTERS[framework].title} does not expose a ${scope} skill directory in the current adapter.` });
+
+      for (const target of targets) {
+        try {
+          const destination = checkedDestination(scope === 'global' ? os.homedir() : cwd, target);
+          plans.push({ framework, scope, destination });
+        } catch (error) {
+          if (!skipInvalid) throw error;
+          plans.push({ framework, scope, status: 'skipped', reason: error.message });
+        }
+      }
+    }
+  }
+
+  return plans;
+}
+
 export async function installSkill(options = {}) {
   if (options.global && options.project) throw new Error('Choose either --global or --project');
   const cwd = path.resolve(options.cwd ?? process.cwd());
@@ -145,48 +202,55 @@ export async function installSkill(options = {}) {
   const automaticallyDetected = detected.filter((item) => item.detected).map((item) => item.id);
   const frameworkIds = requested.length ? requested : options.all ? Object.keys(ADAPTERS) : options.yes ? (automaticallyDetected.length ? automaticallyDetected : ['universal']) : await chooseInteractive(detected);
   const scope = await chooseScope(options);
-  for (const id of frameworkIds) if (!ADAPTERS[id]) throw new Error(`Unsupported framework: ${id}`);
+  const plans = planDestinations(frameworkIds, [scope], cwd, !requested.length);
+  const source = fs.realpathSync(skillSource());
   const results = [];
   const visited = new Set();
-  for (const id of [...new Set(frameworkIds)]) {
-    const paths = destinationPaths(id, scope, cwd);
-    if (!paths.length) {
-      results.push({ framework: id, status: 'skipped', reason: `${ADAPTERS[id].title} does not expose a ${scope} skill directory in the current adapter.` });
+
+  for (const { framework: id, destination, reason } of plans) {
+    if (!destination) {
+      results.push({ framework: id, status: 'skipped', reason });
       continue;
     }
-    for (const destination of paths) {
-      if (path.resolve(destination) === path.resolve(skillSource())) {
-        results.push({ framework: id, status: 'skipped', reason: 'Destination is the source skill; no copy needed.' });
-        continue;
-      }
-      if (visited.has(destination)) {
-        results.push({ framework: id, status: 'skipped', reason: 'Shared destination already handled by another selected framework.' });
-        continue;
-      }
-      visited.add(destination);
-      let backedUp = null;
-      if (!options.dryRun && exists(destination)) {
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-        const backupDir = `${destination}.bak-${timestamp}`;
-        try {
-          fs.renameSync(destination, backupDir);
-          backedUp = backupDir;
-        } catch (error) {
-          throw new Error(`Cannot back up existing skill at ${destination}; no files removed. ${error.message}`);
-        }
-      }
-      if (!options.dryRun) {
-        try { copyDir(skillSource(), destination); }
-        catch (error) {
-          if (backedUp) {
-            removeDir(destination);
-            fs.renameSync(backedUp, destination);
-          }
-          throw error;
-        }
-      }
-      results.push({ framework: id, status: options.dryRun ? 'planned' : 'installed', destination, backedUp });
+
+    if (destination === source) {
+      results.push({ framework: id, status: 'skipped', reason: 'Destination is the source skill; no copy needed.' });
+      continue;
     }
+
+    if (visited.has(destination)) {
+      results.push({ framework: id, status: 'skipped', reason: 'Shared destination already handled by another selected framework.' });
+      continue;
+    }
+
+    visited.add(destination);
+    let backedUp = null;
+
+    if (!options.dryRun && exists(destination)) {
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const backupDir = `${destination}.bak-${timestamp}`;
+
+      try {
+        fs.renameSync(destination, backupDir);
+        backedUp = backupDir;
+      } catch (error) {
+        throw new Error(`Cannot back up existing skill at ${destination}; no files removed. ${error.message}`);
+      }
+    }
+
+    if (!options.dryRun) {
+      try { copyDir(source, destination); }
+      catch (error) {
+        if (backedUp) {
+          removeDir(destination);
+          fs.renameSync(backedUp, destination);
+        }
+
+        throw error;
+      }
+    }
+
+    results.push({ framework: id, status: options.dryRun ? 'planned' : 'installed', destination, backedUp });
   }
   return { scope, cwd, detected, results };
 }
@@ -196,19 +260,25 @@ export function uninstallSkill(options = {}) {
   const cwd = path.resolve(options.cwd ?? process.cwd());
   const requested = splitComma(options.frameworks);
   const frameworkIds = requested.length ? requested : Object.keys(ADAPTERS);
-  for (const id of frameworkIds) if (!ADAPTERS[id]) throw new Error(`Unsupported framework: ${id}`);
   const scopes = options.global ? ['global'] : options.project ? ['project'] : ['project', 'global'];
+  const plans = planDestinations(frameworkIds, scopes, cwd, !requested.length);
+  const source = fs.realpathSync(skillSource());
   const results = [];
-  for (const id of frameworkIds) {
-    for (const scope of scopes) {
-      for (const destination of destinationPaths(id, scope, cwd)) {
-        if (path.resolve(destination) === path.resolve(skillSource())) continue;
-        if (exists(destination)) {
-          if (!options.dryRun) removeDir(destination);
-          results.push({ framework: id, scope, status: options.dryRun ? 'planned-remove' : 'removed', destination });
-        }
-      }
+  const visited = new Set();
+
+  for (const plan of plans) {
+    const { framework, scope, destination } = plan;
+
+    if (!destination) {
+      results.push({ ...plan, status: 'skipped' });
+      continue;
     }
+
+    if (destination === source || visited.has(destination) || !exists(destination)) continue;
+    visited.add(destination);
+
+    if (!options.dryRun) removeDir(destination);
+    results.push({ framework, scope, status: options.dryRun ? 'planned-remove' : 'removed', destination });
   }
   return { cwd, results };
 }

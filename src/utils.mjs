@@ -46,6 +46,31 @@ export function relativeTo(root, filePath) {
   return path.relative(root, filePath) || '.';
 }
 
+export function isWithinDirectory(root, filePath) {
+  const relative = path.relative(root, filePath);
+
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+export function resolveProjectFile(root, filePath) {
+  if (!isWithinDirectory(root, filePath)) throw new Error('Expected a file path within the scan root');
+
+  if (!fs.lstatSync(filePath, { throwIfNoEntry: false })) return null;
+  let resolved;
+
+  try {
+    resolved = fs.realpathSync(filePath);
+  } catch (error) {
+    throw new Error(`Cannot resolve the project file ${toPosix(relativeTo(root, filePath))}`, { cause: error });
+  }
+
+  if (!isWithinDirectory(fs.realpathSync(root), resolved) || !fs.statSync(resolved).isFile()) {
+    throw new Error(`Expected a regular file within the scan root: ${toPosix(relativeTo(root, filePath))}`);
+  }
+
+  return resolved;
+}
+
 export function unique(items) {
   return [...new Set(items)];
 }
@@ -63,7 +88,7 @@ export function commandExists(command) {
 export function parseArgs(argv) {
   const positionals = [];
   const options = {};
-  const booleans = new Set(['help', 'global', 'project', 'all', 'yes', 'dry-run', 'json', 'online', 'include-dev', 'no-snippets']);
+  const booleans = new Set(['help', 'global', 'project', 'all', 'yes', 'dry-run', 'json', 'online', 'include-dev', 'no-snippets', 'fail-on-coverage']);
   for (let index = 0; index < argv.length; index += 1) {
     const item = argv[index];
     if (!item.startsWith('--')) {
@@ -99,21 +124,24 @@ export function splitComma(value) {
     .filter(Boolean);
 }
 
-export function normalizeLicense(raw) {
+export function licenseText(raw) {
   if (!raw) return 'UNKNOWN';
   if (Array.isArray(raw)) {
     // A legacy list does not establish alternatives versus cumulative terms.
-    return raw.length === 1 ? normalizeLicense(raw[0]) : 'UNKNOWN';
+    return raw.length === 1 ? licenseText(raw[0]) : 'UNKNOWN';
   }
   if (typeof raw === 'object') {
-    if (raw.type) return normalizeLicense(raw.type);
-    if (raw.license) return normalizeLicense(raw.license);
+    if (raw.type) return licenseText(raw.type);
+    if (raw.license) return licenseText(raw.license);
     return 'UNKNOWN';
   }
   return String(raw)
     .trim()
-    .replace(/\s+/g, ' ')
-    .toUpperCase();
+    .replace(/\s+/g, ' ');
+}
+
+export function normalizeLicense(raw) {
+  return licenseText(raw).toUpperCase();
 }
 
 export function walkFiles(root, predicate, options = {}) {

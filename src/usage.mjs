@@ -13,7 +13,7 @@ function compactSnippet(value) {
 }
 
 export function buildSourceIndex(root, options = {}) {
-  const files = walkFiles(root, (filePath, name) => SOURCE_FILE.test(name), {
+  const files = walkFiles(root, (filePath, name) => SOURCE_FILE.test(name) && !options.excludedFiles?.has(filePath), {
     maxDepth: options.maxDepth ?? 9,
     ignored: ['.git', '.hg', '.svn', 'node_modules', '.venv', 'venv', 'dist', 'build', 'coverage', '.next', ...(options.ignored ?? [])]
   });

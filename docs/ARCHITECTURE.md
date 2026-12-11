@@ -6,15 +6,15 @@
 
 ## Local inventory and policy
 
-`detectors.mjs` reads root manifests/locks, bounded installed metadata, executable signals and vendor license files. Records retain observed declarations, version, scope and evidence. Conflicts never select a grant automatically; the scanner retains the stronger known triage severity. This is not an SBOM-complete or build-artifact-complete inventory.
+`detectors.mjs` reads root manifests and locks, bounded installed metadata, executable signals and vendor license files. `lock-inventory.mjs` parses pnpm, Yarn and uv lockfiles as data and sends the resulting identities through the same inventory merge. Records retain observed declarations, version, scope and evidence. Conflicts leave the grant unresolved and retain the stronger known triage severity. Final build artifacts need separate inspection.
 
-`license-policy.mjs` parses bounded SPDX-style grammar with `WITH > AND > OR`. It classifies license families conservatively and evaluates an optional accepted-license list over complete branches. Unknown IDs and exception terms need further review. It does not implement a full SPDX License List validator or prove legal compatibility.
+`license-policy.mjs` parses bounded SPDX-style grammar with `WITH > AND > OR`. It classifies license families conservatively and evaluates an optional accepted-license list over complete branches. `exception-evidence.mjs` associates digested local terms with an exact component and declaration. That evidence supports review without changing the policy match. The parser does not implement a full SPDX License List validator or prove legal compatibility.
 
 `scan.mjs` merges project configuration and explicit options, excludes requested scopes, traces bounded source references and reports partial coverage. Human/JSON/SARIF views share the same assessments. Severity is a review priority; it is not a legal ruling.
 
 ## Candidate discovery
 
-`catalog.mjs` supplies a small, unverified set of npm leads with functional caveats. `registry.mjs` optionally searches public npm metadata with a timeout; it excludes the queried package itself and filters against the same policy. Neither path downloads implementation code, runs install hooks, verifies every transitive dependency or proves API compatibility. The agent performs those checks using exact primary evidence.
+`catalog.mjs` supplies a small, unverified set of ecosystem-specific leads with functional caveats. `registry.mjs` optionally searches public npm metadata with a timeout; it excludes the queried package itself and filters against the same policy. Neither path downloads implementation code, runs install hooks, verifies every transitive dependency or proves API compatibility. The agent performs those checks using exact primary evidence.
 
 ## Interfaces and installation
 

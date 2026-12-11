@@ -1,6 +1,6 @@
 {
   "name": "commercial-license-skill",
-  "version": "0.4.0",
+  "version": "1.0.0-rc.1",
   "description": "Portable evidence-first license review skill, policy-aware dependency scanner and alternative discovery for AI coding assistants.",
   "type": "module",
   "bin": {
@@ -11,6 +11,7 @@
     "test": "node scripts/run-tests.mjs",
     "scan:self": "node ./bin/commercial-license-skill.mjs scan . --format human",
     "pack:check": "npm pack --dry-run",
+    "release:check": "node scripts/check-release.mjs",
     "docs:check": "node scripts/check-docs.mjs"
   },
   "keywords": [
@@ -27,8 +28,7 @@
     "gemini-cli",
     "copilot",
     "antigravity",
-    "chatgpt",
-    "zero-dependency"
+    "chatgpt"
   ],
   "license": "Apache-2.0",
   "engines": {
@@ -57,5 +57,9 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "dependencies": {
+    "smol-toml": "1.9.1",
+    "yaml": "2.9.1"
   }
 }

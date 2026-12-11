@@ -1,11 +1,18 @@
 # Changelog
 
+## 1.0.0-rc.1
+
+- Keep same-version npm artifacts separate when the lock's recorded source or integrity differs from the installed evidence.
+- Add `--fail-on-coverage` and expose detected gaps in JSON, human output, and SARIF. Publish the CLI, MCP, and report compatibility contract.
+- Include license publication date, latest package release date, GitHub stars, and repository URL in alternative recommendations. Online discovery enriches candidates using public package registries and GitHub.
+- Verify Windows and Linux on Node.js LTS 22, 24, and 26.
+
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-11
 
 ### Added
 - Visual usage gallery with actual CLI/installer transcripts, an executable before/after fixture and clearly labeled platform workflow examples.
@@ -15,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Evidence/coverage reporting, broader portable review instructions and manual evaluation scenarios.
 - Original AI-generated README hero and workflow artwork with prompts and provenance notes.
 - Four-round adversarial review record, bilingual READMEs and local documentation checks.
+- Direct pnpm, Yarn Classic, Yarn Berry and uv lockfile inventory and optional CycloneDX input.
+- Version-specific custom license exception evidence with SHA-256 verification in CLI and MCP scans.
+- Production tarball verification and runnable PNG resize and fuzzy string lookup migrations.
 
 ### Fixed
 - Parenthesized AND/OR expressions and unknown exceptions incorrectly receiving allow.
@@ -22,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Invalid CLI/MCP argument handling, config override defaults and canonical MCP root checks.
 - Misleading cross-domain and fictional replacement candidates; discovery is explicitly unverified.
 - Inaccurate legal claims, MCP argument examples and unsupported ecosystem/platform promises.
+- npm shrinkwrap precedence, npm and Python installed-version mismatches, and missing SARIF coverage warnings.
 
 ## [0.3.3] - 2026-06-05
 

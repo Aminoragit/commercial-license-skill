@@ -30,8 +30,15 @@ function check(file) {
   }
 }
 visit(root);
-for (const evaluation of JSON.parse(fs.readFileSync(path.join(root, 'skills/commercial-license-skill/evals/evals.json'), 'utf8')).evals) {
-  if (evaluation.fixture && !fs.existsSync(path.join(root, evaluation.fixture))) failures.push(`Evaluation ${evaluation.id}: missing fixture ${evaluation.fixture}`);
+
+const skillRoot = path.join(root, 'skills/commercial-license-skill');
+
+for (const evaluation of JSON.parse(fs.readFileSync(path.join(skillRoot, 'evals/evals.json'), 'utf8')).evals) {
+  if (!evaluation.fixture) continue;
+
+  if (!evaluation.fixture.startsWith('evals/fixtures/') || evaluation.fixture.split('/').includes('..') || !fs.existsSync(path.join(skillRoot, evaluation.fixture))) {
+    failures.push(`Evaluation ${evaluation.id}: missing or unpackaged fixture ${evaluation.fixture}`);
+  }
 }
 if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }
 else console.log(`Checked ${files} Markdown files, ${links} local links and evaluation fixture paths.`);

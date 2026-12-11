@@ -7,7 +7,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-9fe5ce?style=flat-square" alt="Apache-2.0"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/Node.js-%E2%89%A518.17-9fe5ce?style=flat-square" alt="Node.js 18.17 이상"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/0.4.0-unreleased-f2c078?style=flat-square" alt="0.4.0 미배포"></a>
+  <a href="https://www.npmjs.com/package/commercial-license-skill"><img src="https://img.shields.io/npm/v/commercial-license-skill?style=flat-square" alt="npm 버전"></a>
 </p>
 
 <p align="center">
@@ -35,17 +35,17 @@
 
 ## 설치
 
-미배포 0.4.0 기능은 저장소 버전으로 실행하세요.
+npm에서 0.4.0 버전을 설치하세요.
 
 ```bash
-git clone https://github.com/Aminoragit/commercial-license-skill.git
-cd commercial-license-skill
-npm install -g .
+npm install -g commercial-license-skill@0.4.0
 
 cd /path/to/your-project
 commercial-license-skill install --project --frameworks codex,claude-code,antigravity,gemini-cli --yes
 commercial-license-skill scan . --allowed-licenses MIT,Apache-2.0 --no-snippets
 ```
+
+출시 후보를 검증하려면 `commercial-license-skill@1.0.0-rc.1`을 설치하세요. [1.x CLI·MCP·보고서 호환성](docs/COMPATIBILITY.md).
 
 대화형 플랫폼 선택은 `commercial-license-skill install --project`로 시작합니다.
 
@@ -93,7 +93,7 @@ commercial-license-skill recommend imagemagick --allowed-licenses MIT --json
 
 | 로컬 CLI | 에이전트 후속 조사 |
 |---|---|
-| npm 매니페스트·v2/v3 잠금 파일, 로컬 Python 메타데이터, Cargo/Go 목록, vendor 라이선스 파일·실행 명령 신호 | 정확한 이용 허락, 폰트·아이콘·이미지, 모델·가중치·데이터셋, 미지원 잠금 파일, 최종 배포물·대체재 호환성 |
+| npm·pnpm·Yarn·uv 잠금 파일, 로컬 Python 메타데이터, Cargo/Go 목록, vendor 라이선스 파일·실행 명령 신호 | 정확한 이용 허락, 폰트·아이콘·이미지, 모델·가중치·데이터셋, 미지원 잠금 파일, 최종 배포물·대체재 호환성 |
 
 > GPL·AGPL도 상업적 이용을 허용할 수 있습니다. 소스 공개 의무는 실제 이용 허락과 사용 방식에 따라 검토해야 합니다. 스캔은 부분 검사이며 `allow`가 법적 적합성을 보장하지 않습니다.
 

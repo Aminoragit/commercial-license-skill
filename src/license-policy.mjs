@@ -1,18 +1,23 @@
-import { normalizeLicense } from './utils.mjs';
+import { licenseText, normalizeLicense } from './utils.mjs';
 
 export const LEVEL_ORDER = { allow: 0, info: 1, review: 2, high: 3, critical: 4 };
 export const DEFAULT_ALLOWED_LICENSES = ['MIT', 'MIT-0', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'Zlib', 'BSL-1.0', 'CC0-1.0', 'Unlicense'];
 const PERMISSIVE = new Set(DEFAULT_ALLOWED_LICENSES.map(id => id.toUpperCase()));
+const CUSTOM_LICENSE = /^(?:DocumentRef-[A-Za-z0-9.-]+:)?LicenseRef-[A-Za-z0-9.-]+$/i;
+const CUSTOM_ADDITION = /^(?:DocumentRef-[A-Za-z0-9.-]+:)?AdditionRef-[A-Za-z0-9.-]+$/i;
+const STANDARD_LICENSE_TOKEN = /^(?!(?:LICENSEREF|ADDITIONREF)-)[A-Z0-9][A-Z0-9.-]*\+?$/;
+const STANDARD_EXCEPTION_TOKEN = /^(?!(?:LICENSEREF|ADDITIONREF)-)[A-Z0-9][A-Z0-9.-]*$/;
 
 // Bounded grammar parser, not SPDX License List validation. Unknown IDs stay review.
 // Precedence: WITH > AND > OR. Never strip parentheses before parsing.
 export function parseLicenseExpression(input) {
-  const text = normalizeLicense(input);
+  const text = licenseText(input);
   if (text.length > 4096) throw new Error('License expression is too long');
   const tokens = text.match(/\(|\)|[^\s()]+/g) ?? [];
   if (!tokens.length || tokens.length > 256) throw new Error('Invalid expression size');
   let cursor = 0;
   const take = () => tokens[cursor++];
+  const next = () => tokens[cursor]?.toUpperCase();
   function atom() {
     if (tokens[cursor] === '(') {
       take();
@@ -20,25 +25,27 @@ export function parseLicenseExpression(input) {
       if (take() !== ')') throw new Error('Unbalanced parentheses');
       return node;
     }
-    const id = take();
-    if (!id || ['AND', 'OR', 'WITH', ')'].includes(id) || !/^(?:DOCUMENTREF-[A-Z0-9.-]+:)?[A-Z0-9][A-Z0-9.-]*\+?$/.test(id)) throw new Error('Expected a license identifier');
+    const rawId = take();
+    const id = CUSTOM_LICENSE.test(rawId) ? rawId : rawId?.toUpperCase();
+    if (!id || ['AND', 'OR', 'WITH'].includes(id) || !(CUSTOM_LICENSE.test(id) || STANDARD_LICENSE_TOKEN.test(id))) throw new Error('Expected a license identifier');
     let node = { type: 'license', id };
-    if (tokens[cursor] === 'WITH') {
+    if (next() === 'WITH') {
       take();
-      const exception = take();
-      if (!exception || ['AND', 'OR', 'WITH'].includes(exception) || !/^[A-Z0-9][A-Z0-9.-]*$/.test(exception)) throw new Error('Expected an exception identifier');
+      const rawException = take();
+      const exception = CUSTOM_ADDITION.test(rawException) ? rawException : rawException?.toUpperCase();
+      if (!exception || ['AND', 'OR', 'WITH'].includes(exception) || !(CUSTOM_ADDITION.test(exception) || STANDARD_EXCEPTION_TOKEN.test(exception))) throw new Error('Expected an exception identifier');
       node = { type: 'exception', license: node, exception };
     }
     return node;
   }
   function conjunction() {
     let node = atom();
-    while (tokens[cursor] === 'AND') { take(); node = { type: 'and', left: node, right: atom() }; }
+    while (next() === 'AND') { take(); node = { type: 'and', left: node, right: atom() }; }
     return node;
   }
   function expression() {
     let node = conjunction();
-    while (tokens[cursor] === 'OR') { take(); node = { type: 'or', left: node, right: conjunction() }; }
+    while (next() === 'OR') { take(); node = { type: 'or', left: node, right: conjunction() }; }
     return node;
   }
   const tree = expression();
@@ -46,7 +53,23 @@ export function parseLicenseExpression(input) {
   return tree;
 }
 
+export function hasLicenseException(tree) {
+  if (tree.type === 'license') return CUSTOM_LICENSE.test(tree.id);
+  if (tree.type === 'exception') return true;
+  return hasLicenseException(tree.left) || hasLicenseException(tree.right);
+}
+
 function classifySingle(id) {
+  if (CUSTOM_LICENSE.test(id)) return { level: 'review', reason: 'Custom license reference. Verify the exact grant, provenance, and permitted deployment.' };
+  if (id === 'APACHE-2.0') return { level: 'allow', reason: 'Review redistribution requirements for the license, applicable NOTICE, and modified-file notices. Review the patent grant and termination terms.' };
+
+  if (id === 'MIT') return { level: 'allow', reason: 'Preserve the copyright and permission notices in copies or substantial portions of the software.' };
+
+  if (id === 'BSD-2-CLAUSE' || id === 'BSD-3-CLAUSE') {
+    const endorsement = id === 'BSD-3-CLAUSE' ? ' Obtain permission before using covered names to endorse or promote derived products.' : '';
+
+    return { level: 'allow', reason: `Preserve required copyright notices, conditions, and disclaimers in source or binary redistribution.${endorsement}` };
+  }
   if (PERMISSIVE.has(id)) return { level: 'allow', reason: 'Permissive metadata; preserve applicable license texts, attribution, notices and patent conditions. This is not release clearance.' };
   if (/^(?:AGPL|SSPL)(?:-|$)/.test(id)) return { level: 'critical', reason: 'Network or service-related source obligations need review against the exact terms and deployment facts. Commercial use is not automatically prohibited.' };
   if (/^(?:BUSL|BSL-1\.1|POLYFORM|ELASTIC|CC-BY-NC|CC-BY-NC-SA|CC-BY-NC-ND)|COMMONS.CLAUSE|NON.COMMERCIAL|PROPRIETARY|COMMERCIAL.LICENSE/.test(id)) return { level: 'critical', reason: 'Custom, source-available or non-commercial terms may conflict with the requested use. Inspect the exact grant and any purchased entitlement.' };
@@ -65,7 +88,8 @@ function evaluate(tree) {
   const selected = tree.type === 'or'
     ? (LEVEL_ORDER[left.level] <= LEVEL_ORDER[right.level] ? left : right)
     : (LEVEL_ORDER[left.level] >= LEVEL_ORDER[right.level] ? left : right);
-  return { level: selected.level, selectedLicense: tree.type === 'or' ? selected.selectedLicense : `(${left.selectedLicense} AND ${right.selectedLicense})`, reason: tree.type === 'or' ? `License choice: record the selected grant '${selected.selectedLicense}' and verify it covers this artifact. ${selected.reason}` : `Cumulative AND obligations apply. ${selected.reason}` };
+
+  return { level: selected.level, selectedLicense: tree.type === 'or' ? selected.selectedLicense : `(${left.selectedLicense} AND ${right.selectedLicense})`, reason: tree.type === 'or' ? `License choice: record the selected grant '${selected.selectedLicense}' and verify it covers this artifact. ${selected.reason}` : `Cumulative AND obligations apply. ${left.reason} ${right.reason}` };
 }
 
 export function validateAllowedLicenses(allowedLicenses) {
@@ -77,7 +101,7 @@ export function validateAllowedLicenses(allowedLicenses) {
 }
 
 function policyMatch(tree, allowed) {
-  if (tree.type === 'license') return ['UNKNOWN', 'NONE', 'NOASSERTION'].includes(tree.id) ? null : allowed.has(tree.id);
+  if (tree.type === 'license') return CUSTOM_LICENSE.test(tree.id) || ['UNKNOWN', 'NONE', 'NOASSERTION'].includes(tree.id) ? null : allowed.has(tree.id);
   if (tree.type === 'exception') return null;
   const a = policyMatch(tree.left, allowed), b = policyMatch(tree.right, allowed);
   if (tree.type === 'or') return a === true || b === true ? true : a === null || b === null ? null : false;
@@ -98,7 +122,7 @@ export function classifyLicense(rawLicense, options = {}) {
   const license = normalizeLicense(rawLicense);
   const allowedList = validateAllowedLicenses(options.allowedLicenses);
   try {
-    const tree = parseLicenseExpression(license);
+    const tree = parseLicenseExpression(rawLicense);
     const allowed = allowedList && new Set(allowedList.map(id => id.toUpperCase()));
     const match = allowed ? policyMatch(tree, allowed) : null;
     const assessment = evaluate(allowed && match === true ? restrictChoices(tree, allowed) : tree);
